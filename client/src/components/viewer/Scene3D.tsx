@@ -1,11 +1,39 @@
-import { Suspense, useRef, useEffect } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Suspense, useRef, useEffect, useState } from "react";
+import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Environment, Grid, Html } from "@react-three/drei";
-import { XR, createXRStore, useXRControllerButtonEvent } from "@react-three/xr";
+import { XR, createXRStore, useXRControllerButtonEvent, useXR } from "@react-three/xr";
 import { useModelViewer } from "@/lib/stores/useModelViewer";
 import { ModelRenderer } from "./ModelRenderer";
 
 const xrStore = createXRStore();
+
+function XRSessionHandler() {
+  const { toggleVRMode } = useModelViewer();
+  const xr = useXR();
+  const wasInSession = useRef(false);
+
+  useEffect(() => {
+    const isInSession = xr.session !== null;
+    if (isInSession !== wasInSession.current) {
+      toggleVRMode();
+      wasInSession.current = isInSession;
+    }
+  }, [xr.session, toggleVRMode]);
+
+  return null;
+}
+
+function VRControllerHandler() {
+  const { toggleAnnotationMode } = useModelViewer();
+  
+  useXRControllerButtonEvent("a-button", (state) => {
+    if (state === "pressed") {
+      toggleAnnotationMode();
+    }
+  });
+  
+  return null;
+}
 
 function SceneContent() {
   const { models, selectedModelId, zoomLevel, isVRMode } = useModelViewer();
@@ -13,11 +41,11 @@ function SceneContent() {
   const selectedModel = models.find((m) => m.id === selectedModelId);
 
   useEffect(() => {
-    if (controlsRef.current) {
+    if (controlsRef.current && !isVRMode) {
       controlsRef.current.object.position.z = 5 / zoomLevel;
       controlsRef.current.update();
     }
-  }, [zoomLevel]);
+  }, [zoomLevel, isVRMode]);
 
   return (
     <>
@@ -70,20 +98,11 @@ function SceneContent() {
           </div>
         </Html>
       )}
+
+      <XRSessionHandler />
+      {isVRMode && <VRControllerHandler />}
     </>
   );
-}
-
-function VRControllerHandler() {
-  const { toggleAnnotationMode } = useModelViewer();
-  
-  useXRControllerButtonEvent("a-button", (state) => {
-    if (state === "pressed") {
-      toggleAnnotationMode();
-    }
-  });
-  
-  return null;
 }
 
 interface Scene3DProps {
@@ -91,8 +110,6 @@ interface Scene3DProps {
 }
 
 export function Scene3D({ onEnterVR }: Scene3DProps) {
-  const { isVRMode } = useModelViewer();
-
   return (
     <div className="w-full h-full">
       <Canvas
@@ -108,7 +125,6 @@ export function Scene3D({ onEnterVR }: Scene3DProps) {
           <color attach="background" args={["#1a1a2e"]} />
           <fog attach="fog" args={["#1a1a2e", 10, 50]} />
           <SceneContent />
-          {isVRMode && <VRControllerHandler />}
         </XR>
       </Canvas>
     </div>

@@ -148,6 +148,30 @@ export function DNAModel({ color, onClick }: ModelProps) {
 }
 
 export function CellModel({ color, onClick }: ModelProps) {
+  const organellePositions = useMemo(() => {
+    const positions: [number, number, number][] = [];
+    for (let i = 0; i < 8; i++) {
+      positions.push([
+        Math.cos(i * Math.PI / 4) * 0.6,
+        Math.sin(i * Math.PI / 4) * 0.6,
+        (i * 0.1 - 0.35)
+      ]);
+    }
+    return positions;
+  }, []);
+
+  const erPositions = useMemo(() => {
+    const positions: [number, number, number][] = [];
+    for (let i = 0; i < 6; i++) {
+      positions.push([
+        -0.4 + (i % 3) * 0.15,
+        -0.3 + Math.floor(i / 3) * 0.15,
+        0.3
+      ]);
+    }
+    return positions;
+  }, []);
+
   return (
     <group onClick={(e) => onClick?.(e.intersections[0])}>
       <mesh>
@@ -162,22 +186,14 @@ export function CellModel({ color, onClick }: ModelProps) {
         <sphereGeometry args={[0.12, 16, 16]} />
         <meshStandardMaterial color="#e74c3c" />
       </mesh>
-      {[...Array(8)].map((_, i) => (
-        <mesh key={i} position={[
-          Math.cos(i * Math.PI / 4) * 0.6,
-          Math.sin(i * Math.PI / 4) * 0.6,
-          (Math.random() - 0.5) * 0.4
-        ]}>
+      {organellePositions.map((pos, i) => (
+        <mesh key={i} position={pos}>
           <capsuleGeometry args={[0.08, 0.15, 8, 8]} />
           <meshStandardMaterial color="#e67e22" />
         </mesh>
       ))}
-      {[...Array(6)].map((_, i) => (
-        <mesh key={`er-${i}`} position={[
-          -0.4 + (i % 3) * 0.15,
-          -0.3 + Math.floor(i / 3) * 0.15,
-          0.3
-        ]}>
+      {erPositions.map((pos, i) => (
+        <mesh key={`er-${i}`} position={pos}>
           <torusGeometry args={[0.08, 0.02, 8, 16]} />
           <meshStandardMaterial color="#3498db" />
         </mesh>
