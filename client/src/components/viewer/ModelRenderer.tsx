@@ -1,4 +1,4 @@
-import { Suspense, useState, useCallback } from "react";
+import { Suspense, useState, useCallback, forwardRef } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { type Model3D, useModelViewer } from "@/lib/stores/useModelViewer";
@@ -18,9 +18,9 @@ interface ModelRendererProps {
   model: Model3D;
 }
 
-function ImportedModel({ url, color, onClick }: { url: string; color: string; onClick?: (event: THREE.Intersection) => void }) {
+const ImportedModel = forwardRef<THREE.Group, { url: string; color: string; onClick?: (event: THREE.Intersection) => void }>(({ url, color, onClick }, ref) => {
   const { scene } = useGLTF(url);
-  
+
   const clonedScene = scene.clone();
   clonedScene.traverse((child) => {
     if (child instanceof THREE.Mesh) {
@@ -34,11 +34,12 @@ function ImportedModel({ url, color, onClick }: { url: string; color: string; on
 
   return (
     <primitive
+      ref={ref}
       object={clonedScene}
       onClick={(e: any) => onClick?.(e.intersections[0])}
     />
   );
-}
+});
 
 export function ModelRenderer({ model }: ModelRendererProps) {
   const { isAnnotationMode, showAnnotations, addAnnotation, updateAnnotation, removeAnnotation, isVRMode } = useModelViewer();
@@ -49,10 +50,10 @@ export function ModelRenderer({ model }: ModelRendererProps) {
 
   const handleClick = useCallback((intersection: THREE.Intersection) => {
     if (!isAnnotationMode) return;
-    
+
     const point = intersection.point;
     const normal = intersection.face?.normal || new THREE.Vector3(0, 1, 0);
-    
+
     setPendingAnnotation({
       position: [point.x, point.y, point.z],
       normal: [normal.x, normal.y, normal.z],
@@ -110,7 +111,7 @@ export function ModelRenderer({ model }: ModelRendererProps) {
   return (
     <group>
       {renderModel()}
-      
+
       {showAnnotations && model.annotations.map((annotation) => (
         <AnnotationPin
           key={annotation.id}
@@ -120,7 +121,7 @@ export function ModelRenderer({ model }: ModelRendererProps) {
           isVR={isVRMode}
         />
       ))}
-      
+
       {pendingAnnotation && (
         <AnnotationInput
           position={pendingAnnotation.position}

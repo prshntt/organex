@@ -14,8 +14,9 @@ export interface Model3D {
   name: string;
   description: string;
   category: "anatomy" | "biology" | "chemistry" | "physics" | "custom";
-  type: "template" | "imported";
-  url?: string;
+  type: "template" | "imported" | "external";
+  url?: string; // For imported models blob URL
+  embedUrl?: string; // For external models (iframe src)
   geometry?: "heart" | "brain" | "dna" | "cell" | "atom" | "molecule" | "lung" | "eye";
   color: string;
   annotations: Annotation[];
@@ -28,9 +29,9 @@ interface ModelViewerState {
   isAnnotationMode: boolean;
   showAnnotations: boolean;
   zoomLevel: number;
-  
+
   selectModel: (id: string | null) => void;
-  addModel: (model: Omit<Model3D, "id" | "annotations">) => void;
+  addModel: (model: Omit<Model3D, "id" | "annotations"> & { id?: string }) => void;
   removeModel: (id: string) => void;
   addAnnotation: (modelId: string, position: [number, number, number], normal: [number, number, number], text: string) => void;
   updateAnnotation: (modelId: string, annotationId: string, text: string) => void;
@@ -38,28 +39,25 @@ interface ModelViewerState {
   toggleVRMode: () => void;
   toggleAnnotationMode: () => void;
   toggleShowAnnotations: () => void;
+  updateModelUrl: (id: string, url: string) => void;
   setZoomLevel: (level: number) => void;
+
+  // Transform Controls
+  isTransformMode: boolean;
+  transformMode: "translate" | "rotate";
+  setTransformMode: (mode: "translate" | "rotate") => void;
+  toggleTransformMode: () => void;
 }
 
 const templateModels: Model3D[] = [
   {
-    id: "heart-1",
-    name: "Human Heart",
-    description: "3D model of a human heart with chambers visible",
+    id: "heart-sketchfab",
+    name: "Beating Heart",
+    description: "Detailed animated beating heart (Sketchfab)",
     category: "anatomy",
-    type: "template",
-    geometry: "heart",
+    type: "external",
+    embedUrl: "https://sketchfab.com/models/d9845afb1ee64ad094adc96320c67d98/embed",
     color: "#e74c3c",
-    annotations: [],
-  },
-  {
-    id: "brain-1",
-    name: "Human Brain",
-    description: "Detailed brain model showing major regions",
-    category: "anatomy",
-    type: "template",
-    geometry: "brain",
-    color: "#f8b4d9",
     annotations: [],
   },
   {
@@ -92,112 +90,111 @@ const templateModels: Model3D[] = [
     color: "#9b59b6",
     annotations: [],
   },
-  {
-    id: "molecule-1",
-    name: "Water Molecule",
-    description: "H2O molecular structure",
-    category: "chemistry",
-    type: "template",
-    geometry: "molecule",
-    color: "#00bcd4",
-    annotations: [],
-  },
-  {
-    id: "lung-1",
-    name: "Human Lungs",
-    description: "Respiratory system lungs model",
-    category: "anatomy",
-    type: "template",
-    geometry: "lung",
-    color: "#ff9f9f",
-    annotations: [],
-  },
-  {
-    id: "eye-1",
-    name: "Human Eye",
-    description: "Cross-section of the human eye",
-    category: "anatomy",
-    type: "template",
-    geometry: "eye",
-    color: "#4fc3f7",
-    annotations: [],
-  },
 ];
 
-export const useModelViewer = create<ModelViewerState>((set, get) => ({
-  models: templateModels,
-  selectedModelId: null,
-  isVRMode: false,
-  isAnnotationMode: false,
-  showAnnotations: true,
-  zoomLevel: 1,
+import { persist, createJSONStorage } from "zustand/middleware";
 
-  selectModel: (id) => set({ selectedModelId: id }),
+export const useModelViewer = create<ModelViewerState>()(
+  persist(
+    (set, get) => ({
+      models: templateModels,
+      selectedModelId: null,
+      isVRMode: false,
+      isAnnotationMode: false,
+      showAnnotations: true,
+      zoomLevel: 1,
 
-  addModel: (model) => {
-    const newModel: Model3D = {
-      ...model,
-      id: nanoid(),
-      annotations: [],
-    };
-    set((state) => ({ models: [...state.models, newModel] }));
-    return newModel.id;
-  },
+      selectModel: (id) => set({ selectedModelId: id }),
 
-  removeModel: (id) => {
-    set((state) => ({
-      models: state.models.filter((m) => m.id !== id),
-      selectedModelId: state.selectedModelId === id ? null : state.selectedModelId,
-    }));
-  },
+      addModel: (model) => {
+        const newModel: Model3D = {
+          ...model,
+          id: "id" in model ? (model as any).id : nanoid(),
+          annotations: [],
+        };
+        set((state) => ({ models: [...state.models, newModel] }));
+        return newModel.id;
+      },
 
-  addAnnotation: (modelId, position, normal, text) => {
-    const annotation: Annotation = {
-      id: nanoid(),
-      position,
-      normal,
-      text,
-      createdAt: Date.now(),
-    };
-    set((state) => ({
-      models: state.models.map((m) =>
-        m.id === modelId
-          ? { ...m, annotations: [...m.annotations, annotation] }
-          : m
-      ),
-    }));
-  },
+      removeModel: (id) => {
+        set((state) => ({
+          models: state.models.filter((m) => m.id !== id),
+          selectedModelId: state.selectedModelId === id ? null : state.selectedModelId,
+        }));
+      },
 
-  updateAnnotation: (modelId, annotationId, text) => {
-    set((state) => ({
-      models: state.models.map((m) =>
-        m.id === modelId
-          ? {
-              ...m,
-              annotations: m.annotations.map((a) =>
-                a.id === annotationId ? { ...a, text } : a
-              ),
-            }
-          : m
-      ),
-    }));
-  },
+      addAnnotation: (modelId, position, normal, text) => {
+        const annotation: Annotation = {
+          id: nanoid(),
+          position,
+          normal,
+          text,
+          createdAt: Date.now(),
+        };
+        set((state) => ({
+          models: state.models.map((m) =>
+            m.id === modelId
+              ? { ...m, annotations: [...m.annotations, annotation] }
+              : m
+          ),
+        }));
+      },
 
-  removeAnnotation: (modelId, annotationId) => {
-    set((state) => ({
-      models: state.models.map((m) =>
-        m.id === modelId
-          ? {
-              ...m,
-              annotations: m.annotations.filter((a) => a.id !== annotationId),
-            }
-          : m
-      ),
-    }));
-  },
+      updateAnnotation: (modelId, annotationId, text) => {
+        set((state) => ({
+          models: state.models.map((m) =>
+            m.id === modelId
+              ? {
+                ...m,
+                annotations: m.annotations.map((a) =>
+                  a.id === annotationId ? { ...a, text } : a
+                ),
+              }
+              : m
+          ),
+        }));
+      },
 
-  toggleVRMode: () => set((state) => ({ isVRMode: !state.isVRMode })),
-  toggleAnnotationMode: () => set((state) => ({ isAnnotationMode: !state.isAnnotationMode })),
-  toggleShowAnnotations: () => set((state) => ({ showAnnotations: !state.showAnnotations })),
-  setZoomLevel: (level) => set({ zoomLevel: Math.max(0.5, Math.min(3, level)) }),
-}));
+      removeAnnotation: (modelId, annotationId) => {
+        set((state) => ({
+          models: state.models.map((m) =>
+            m.id === modelId
+              ? {
+                ...m,
+                annotations: m.annotations.filter((a) => a.id !== annotationId),
+              }
+              : m
+          ),
+        }));
+      },
+
+      toggleVRMode: () => set((state) => ({ isVRMode: !state.isVRMode })),
+      toggleAnnotationMode: () => set((state) => ({ isAnnotationMode: !state.isAnnotationMode })),
+      toggleShowAnnotations: () => set((state) => ({ showAnnotations: !state.showAnnotations })),
+      setZoomLevel: (level) => set({ zoomLevel: Math.max(0.1, Math.min(10, level)) }),
+      updateModelUrl: (id, url) => set((state) => ({
+        models: state.models.map((m) => m.id === id ? { ...m, url } : m)
+      })),
+
+      isTransformMode: false,
+      transformMode: "translate",
+      setTransformMode: (mode) => set({ transformMode: mode, isTransformMode: true }),
+      toggleTransformMode: () => set((state) => ({ isTransformMode: !state.isTransformMode })),
+    }),
+    {
+      name: "model-viewer-storage",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        models: state.models.map((m) => ({
+          ...m,
+          url: m.type === "imported" ? undefined : m.url,
+          embedUrl: m.embedUrl,
+        })),
+        selectedModelId: state.selectedModelId,
+        zoomLevel: state.zoomLevel,
+        isTransformMode: state.isTransformMode,
+        transformMode: state.transformMode,
+      }),
+    }
+  )
+);

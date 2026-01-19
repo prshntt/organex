@@ -5,7 +5,7 @@ export function Header() {
 
   return (
     <>
-      <header className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-b from-gray-900/90 to-transparent p-4">
+      <header className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-b from-gray-900/90 to-transparent p-4 pointer-events-none">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
@@ -16,14 +16,21 @@ export function Header() {
               <p className="text-xs text-gray-400">WebXR Immersive Learning</p>
             </div>
           </div>
-          
-          <button
-            onClick={() => setShowHelp(true)}
-            className="bg-gray-800/80 hover:bg-gray-700 text-white px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors"
-          >
-            <span>❓</span>
-            Help
-          </button>
+
+          <div className="flex items-center gap-4">
+            <div className="hidden md:block">
+              <span className="text-white text-xs tracking-[0.2em] font-bold uppercase border-r border-white/20 pr-4 mr-1">
+                Prashant Tiwari
+              </span>
+            </div>
+            <button
+              onClick={() => setShowHelp(true)}
+              className="bg-gray-800/80 hover:bg-gray-700 text-white px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors pointer-events-auto"
+            >
+              <span>❓</span>
+              Help
+            </button>
+          </div>
         </div>
       </header>
 
@@ -41,7 +48,7 @@ export function Header() {
                 </button>
               </div>
             </div>
-            
+
             <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
               <div className="space-y-3">
                 <div className="flex items-start gap-3">
@@ -53,7 +60,7 @@ export function Header() {
                     </p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-start gap-3">
                   <span className="text-2xl">📌</span>
                   <div>
@@ -63,7 +70,7 @@ export function Header() {
                     </p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-start gap-3">
                   <span className="text-2xl">📁</span>
                   <div>
@@ -73,7 +80,7 @@ export function Header() {
                     </p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-start gap-3">
                   <span className="text-2xl">🥽</span>
                   <div>
@@ -95,7 +102,7 @@ export function Header() {
                 </div>
               </div>
             </div>
-            
+
             <div className="p-4 border-t border-gray-800">
               <button
                 onClick={() => setShowHelp(false)}

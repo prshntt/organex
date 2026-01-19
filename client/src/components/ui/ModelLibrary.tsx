@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useModelViewer, type Model3D } from "@/lib/stores/useModelViewer";
 import { cn } from "@/lib/utils";
+import { blobStorage } from "@/lib/blobStorage";
 
 const categoryColors: Record<string, string> = {
   anatomy: "bg-red-500/20 text-red-400 border-red-500/30",
@@ -99,12 +100,13 @@ export function ModelLibrary() {
     }
 
     setIsImporting(true);
-    
+
     try {
+      // 1. Create temporary URL for immediate display
       const url = URL.createObjectURL(file);
       const modelName = file.name.replace(/\.(glb|gltf)$/i, '');
-      
-      addModel({
+
+      const newModelId = addModel({
         name: modelName,
         description: `Imported model: ${file.name}`,
         category: "custom",
@@ -112,7 +114,10 @@ export function ModelLibrary() {
         url: url,
         color: "#6366f1",
       });
-      
+
+      // 2. Persist blob to IndexedDB
+      await blobStorage.save(newModelId, file);
+
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
